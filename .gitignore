@@ -1,0 +1,28 @@
+# fabricctl runtime state: contains crypto material, CA credentials and admin keys.
+.fabricctl/
+**/.fabricctl/
+
+# Generated artifacts
+/bin/
+/dist/
+*.block
+*.pb
+*.tar.gz
+coverage.out
+
+# Secrets that must never be committed
+*_sk
+*.key
+*.pem
+!templates/**/*.pem
+wallet/
+*.env.local
+
+.idea/
+.vscode/
+*.bak
+!**/testdata/*.block
+node_modules/
+explorer/web/dist/
+examples/supply-chain/ui/dist/
+*.tsbuildinfo

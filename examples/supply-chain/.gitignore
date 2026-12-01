@@ -1,0 +1,3 @@
+# Profiles contain wallets with private keys; runtime files.
+.profiles/
+.run/

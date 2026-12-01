@@ -1,0 +1,9 @@
+.git
+bin
+dist
+**/node_modules
+**/.fabricctl
+**/.profiles
+**/.run
+explorer/web/dist
+examples/supply-chain/ui/dist

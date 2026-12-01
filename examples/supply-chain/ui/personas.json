@@ -1,0 +1,8 @@
+[
+  { "id": "manufacturer", "label": "Manufacturer · plant operator", "msp": "ManufacturerMSP", "role": "production", "offset": 0 },
+  { "id": "distributor", "label": "Distributor · dispatcher", "msp": "DistributorMSP", "role": "carrier", "offset": 1 },
+  { "id": "retailer", "label": "Retailer · store manager", "msp": "RetailerMSP", "role": "receiving", "offset": 2, "public": true },
+  { "id": "inspector", "label": "Regulator · inspector", "msp": "RegulatorMSP", "role": "inspector", "offset": 3 },
+  { "id": "recall-officer", "label": "Regulator · recall officer", "msp": "RegulatorMSP", "role": "recall-officer", "offset": 4 },
+  { "id": "logistics", "label": "Logistics · driver (after org add)", "msp": "LogisticsMSP", "role": "carrier", "offset": 5 }
+]

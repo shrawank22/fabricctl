@@ -1,0 +1,49 @@
+# {{ .Name }}: a Hyperledger Fabric network managed by fabricctl.
+# Edit this file, then run `fabricctl up`. Reference: docs/network-yaml.md in the fabricctl repo.
+apiVersion: fabricctl/v1
+name: {{ .Name }}
+environment: development     # production: one participant per operator (multi-party mode)
+
+hosts:
+{{- range .Hosts }}
+  - { name: {{ .Name }}, address: {{ .Address }}{{ if .User }}, ssh: { user: {{ .User }} }{{ end }}, zone: {{ .Zone }} }
+{{- end }}
+
+consensus:
+  type: BFT                  # SmartBFT: n >= 3f+1 orderers
+{{- if .Local }}
+  placement:
+    allowUnsafe: true        # all hosts are this machine: fine for development only
+{{- end }}
+
+ordererOrgs:
+{{- range .OrdererOrgs }}
+  - name: {{ .Name }}
+    ca: { host: {{ .CAHost }} }
+    orderers: { nodes: [ {{ range $i, $o := .Orderers }}{{ if $i }}, {{ end }}{ name: {{ $o.Name }}, host: {{ $o.Host }} }{{ end }} ] }
+{{- end }}
+
+peerOrgs:
+{{- range .PeerOrgs }}
+  - name: {{ .Name }}
+    ca: { host: {{ .CAHost }} }
+    peers: [ { name: peer0, host: {{ .PeerHost }} } ]
+    users:
+      - { name: app, attrs: { role: writer } }   # attributes end up in the certificate (ABAC)
+{{- end }}
+
+channels:
+  - name: {{ .Channel }}
+    peerOrgs: [{{ range $i, $o := .PeerOrgs }}{{ if $i }}, {{ end }}{{ $o.Name }}{{ end }}]
+
+chaincodes:
+  - name: {{ .Chaincode }}
+    path: chaincode          # any directory with a Dockerfile serving chaincode-as-a-service
+    version: "1.0"
+    channels: [{{ .Channel }}]
+    # endorsementPolicy: "OR('Org1MSP.peer','Org2MSP.peer')"   # default: channel majority
+    # collections: collections_config.json                      # private data collections
+
+# Optional operations tooling:
+# monitoring: { enabled: true, host: {{ (index .Hosts 0).Name }} }                 # Prometheus + Grafana
+# explorer: { enabled: true, host: {{ (index .Hosts 0).Name }}, org: {{ (index .PeerOrgs 0).Name }} }   # needs `make explorer-image`

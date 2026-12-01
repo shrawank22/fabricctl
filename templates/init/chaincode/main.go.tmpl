@@ -1,0 +1,26 @@
+// Command {{ .Chaincode }} is the chaincode of {{ .Name }}, served as a service (ccaas).
+package main
+
+import (
+	"log"
+	"os"
+
+	"github.com/hyperledger/fabric-chaincode-go/v2/shim"
+	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
+)
+
+func main() {
+	cc, err := contractapi.NewChaincode(&Contract{})
+	if err != nil {
+		log.Fatalf("create chaincode: %v", err)
+	}
+	srv := &shim.ChaincodeServer{
+		CCID:     os.Getenv("CHAINCODE_ID"),
+		Address:  os.Getenv("CHAINCODE_SERVER_ADDRESS"),
+		CC:       cc,
+		TLSProps: shim.TLSProperties{Disabled: true},
+	}
+	if err := srv.Start(); err != nil {
+		log.Fatalf("chaincode server: %v", err)
+	}
+}

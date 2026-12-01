@@ -1,0 +1,46 @@
+# Local development network: three "virtual hosts" on this machine, exercising exactly the
+# same code path as a real multi-host deployment (separate compose projects and data dirs).
+# All hosts are the same physical machine, so the layout cannot be fault tolerant and the
+# placement-safety check requires allowUnsafe. For a real deployment see examples/multihost.
+apiVersion: fabricctl/v1
+name: demo
+
+hosts:
+  - { name: h1, address: localhost, zone: a }
+  - { name: h2, address: localhost, zone: b }
+  - { name: h3, address: localhost, zone: c }
+
+consensus:
+  type: BFT
+  profile: lan
+  placement:
+    allowUnsafe: true
+
+ordererOrgs:
+  - name: OrdererOrg
+    ca: { host: h1 }
+    orderers: { count: 4 }
+
+peerOrgs:
+  - name: Org1
+    ca: { host: h2 }
+    stateDB: couchdb
+    peers:
+      - { name: peer0 }
+      - { name: peer1 }
+  - name: Org2
+    ca: { host: h3 }
+    stateDB: couchdb
+    peers:
+      - { name: peer0 }
+      - { name: peer1 }
+
+channels:
+  - name: mychannel
+    peerOrgs: [Org1, Org2]
+
+chaincodes:
+  - name: kv
+    path: ../../tests/fixtures/chaincode/kv
+    channels: [mychannel]
+    endorsementPolicy: "OR('Org1MSP.peer','Org2MSP.peer')"

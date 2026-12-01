@@ -1,0 +1,48 @@
+# Production-shaped layout: four hosts in four zones, one orderer per host, so losing any
+# single host (or zone) keeps SmartBFT ordering available (n=4, f=1). Passes the placement
+# safety check with no override. Replace addresses/users with your own; every address must
+# resolve from every host (they are put into TLS certificates).
+apiVersion: fabricctl/v1
+name: prod
+
+hosts:
+  - { name: node-a, address: fabric-a.example.internal, ssh: { user: fabric }, zone: zone-a }
+  - { name: node-b, address: fabric-b.example.internal, ssh: { user: fabric }, zone: zone-b }
+  - { name: node-c, address: fabric-c.example.internal, ssh: { user: fabric }, zone: zone-c }
+  - { name: node-d, address: fabric-d.example.internal, ssh: { user: fabric }, zone: zone-d }
+
+consensus:
+  type: BFT
+  profile: wan            # relaxed SmartBFT timeouts for cross-host latency
+
+ordererOrgs:
+  - name: OrdererOrg
+    ca: { host: node-a }
+    orderers:
+      nodes:
+        - { name: orderer1, host: node-a }
+        - { name: orderer2, host: node-b }
+        - { name: orderer3, host: node-c }
+        - { name: orderer4, host: node-d }
+
+peerOrgs:
+  - name: Org1
+    ca: { host: node-b }
+    peers:
+      - { name: peer0, host: node-a }
+      - { name: peer1, host: node-b }
+  - name: Org2
+    ca: { host: node-c }
+    peers:
+      - { name: peer0, host: node-c }
+      - { name: peer1, host: node-d }
+
+channels:
+  - name: mychannel
+    peerOrgs: [Org1, Org2]
+
+chaincodes:
+  - name: kv
+    path: ../../tests/fixtures/chaincode/kv
+    channels: [mychannel]
+    endorsementPolicy: "OR('Org1MSP.peer','Org2MSP.peer')"

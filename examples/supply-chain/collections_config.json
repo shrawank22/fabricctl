@@ -1,0 +1,29 @@
+[
+  {
+    "name": "termsDistributorManufacturer",
+    "policy": "OR('DistributorMSP.member','ManufacturerMSP.member')",
+    "requiredPeerCount": 0,
+    "maxPeerCount": 1,
+    "blockToLive": 0,
+    "memberOnlyRead": true,
+    "memberOnlyWrite": true
+  },
+  {
+    "name": "termsDistributorRetailer",
+    "policy": "OR('DistributorMSP.member','RetailerMSP.member')",
+    "requiredPeerCount": 0,
+    "maxPeerCount": 1,
+    "blockToLive": 0,
+    "memberOnlyRead": true,
+    "memberOnlyWrite": true
+  },
+  {
+    "name": "termsManufacturerRetailer",
+    "policy": "OR('ManufacturerMSP.member','RetailerMSP.member')",
+    "requiredPeerCount": 0,
+    "maxPeerCount": 1,
+    "blockToLive": 0,
+    "memberOnlyRead": true,
+    "memberOnlyWrite": true
+  }
+]

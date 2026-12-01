@@ -1,0 +1,75 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
+)
+
+// Asset is an example document; replace it with your own model.
+type Asset struct {
+	ID          string `json:"id"`
+	Description string `json:"description"`
+	Owner       string `json:"owner"` // MSP ID of the creator
+}
+
+// Contract is an example contract: create, read and transfer assets, with an attribute-based
+// access check and a chaincode event per state change.
+type Contract struct {
+	contractapi.Contract
+}
+
+// CreateAsset stores a new asset owned by the caller's org (requires attribute role=writer).
+func (c *Contract) CreateAsset(ctx contractapi.TransactionContextInterface, id, description string) (*Asset, error) {
+	if err := ctx.GetClientIdentity().AssertAttributeValue("role", "writer"); err != nil {
+		return nil, fmt.Errorf("access denied: requires role=writer: %w", err)
+	}
+	if existing, _ := ctx.GetStub().GetState(id); existing != nil {
+		return nil, fmt.Errorf("asset %q already exists", id)
+	}
+	msp, err := ctx.GetClientIdentity().GetMSPID()
+	if err != nil {
+		return nil, err
+	}
+	a := &Asset{ID: id, Description: description, Owner: msp}
+	return a, save(ctx, a, "AssetCreated")
+}
+
+// ReadAsset returns an asset.
+func (c *Contract) ReadAsset(ctx contractapi.TransactionContextInterface, id string) (*Asset, error) {
+	data, err := ctx.GetStub().GetState(id)
+	if err != nil || data == nil {
+		return nil, fmt.Errorf("asset %q does not exist", id)
+	}
+	var a Asset
+	return &a, json.Unmarshal(data, &a)
+}
+
+// TransferAsset hands an asset to another org (only its current owner may do so).
+func (c *Contract) TransferAsset(ctx contractapi.TransactionContextInterface, id, newOwnerMSP string) (*Asset, error) {
+	a, err := c.ReadAsset(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	msp, err := ctx.GetClientIdentity().GetMSPID()
+	if err != nil {
+		return nil, err
+	}
+	if a.Owner != msp {
+		return nil, fmt.Errorf("access denied: only the owner (%s) can transfer %s", a.Owner, id)
+	}
+	a.Owner = newOwnerMSP
+	return a, save(ctx, a, "AssetTransferred")
+}
+
+func save(ctx contractapi.TransactionContextInterface, a *Asset, event string) error {
+	data, err := json.Marshal(a)
+	if err != nil {
+		return err
+	}
+	if err := ctx.GetStub().PutState(a.ID, data); err != nil {
+		return err
+	}
+	return ctx.GetStub().SetEvent(event, data)
+}

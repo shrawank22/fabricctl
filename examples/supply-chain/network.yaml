@@ -1,0 +1,81 @@
+# Supply chain traceability network.
+#
+# Four participants, each running its own peer AND its own orderer (through a dedicated orderer
+# org), so ordering is decentralised: no organisation operates more than f = 1 of the 4 SmartBFT
+# consenters. Here the four "sites" are virtual hosts on one machine, which is why the
+# infrastructure placement check needs allowUnsafe; on real machines set each site's address
+# (see README) and remove allowUnsafe.
+apiVersion: fabricctl/v1
+name: supplychain
+
+hosts:
+  - { name: site-mfg, address: localhost, zone: manufacturer }
+  - { name: site-dist, address: localhost, zone: distributor }
+  - { name: site-retail, address: localhost, zone: retailer }
+  - { name: site-reg, address: localhost, zone: regulator }
+
+consensus:
+  type: BFT
+  profile: lan
+  placement:
+    allowUnsafe: true
+
+ordererOrgs:
+  - name: ManufacturerOrderer
+    ca: { host: site-mfg }
+    orderers: { nodes: [ { name: orderer1, host: site-mfg } ] }
+  - name: DistributorOrderer
+    ca: { host: site-dist }
+    orderers: { nodes: [ { name: orderer1, host: site-dist } ] }
+  - name: RetailerOrderer
+    ca: { host: site-retail }
+    orderers: { nodes: [ { name: orderer1, host: site-retail } ] }
+  - name: RegulatorOrderer
+    ca: { host: site-reg }
+    orderers: { nodes: [ { name: orderer1, host: site-reg } ] }
+
+peerOrgs:
+  - name: Manufacturer
+    ca: { host: site-mfg }
+    peers: [ { name: peer0, host: site-mfg } ]
+    users:
+      - { name: plant-operator, attrs: { role: production } }
+  - name: Distributor
+    ca: { host: site-dist }
+    peers: [ { name: peer0, host: site-dist } ]
+    users:
+      - { name: dispatcher, attrs: { role: carrier } }
+  - name: Retailer
+    ca: { host: site-retail }
+    peers: [ { name: peer0, host: site-retail } ]
+    users:
+      - { name: store-manager, attrs: { role: receiving } }
+      - { name: public-trace, attrs: { role: public } }
+  - name: Regulator
+    ca: { host: site-reg }
+    peers: [ { name: peer0, host: site-reg } ]
+    users:
+      - { name: inspector, attrs: { role: inspector } }
+      - { name: recall-officer, attrs: { role: recall-officer } }
+
+channels:
+  - name: supplychain
+    peerOrgs: [Manufacturer, Distributor, Retailer, Regulator]
+    policies:
+      # Any member org's peer can endorse; ownership-critical changes are additionally guarded
+      # by state-based endorsement in the chaincode. New members (e.g. a logistics provider
+      # added with `fabricctl org add`) are covered automatically.
+      Application/Endorsement: "ANY Endorsement"
+
+chaincodes:
+  - name: supplychain
+    path: chaincode
+    version: "1.0"
+    channels: [supplychain]
+    collections: collections_config.json
+
+# Operations tooling (core fabricctl features, nothing supply-chain specific):
+# Prometheus + Grafana scraping every node, and the block explorer reading as a dedicated
+# read-only identity of the Regulator. Build the explorer image once: `make explorer-image`.
+monitoring: { enabled: true, host: site-reg }
+explorer: { enabled: true, host: site-reg, org: Regulator }
